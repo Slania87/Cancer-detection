@@ -14,8 +14,9 @@ The program aims to accomplish the following:
 
 The images are from:
 
-- # https://zenodo.org/records/15277489
-  # https://www.ebi.ac.uk/biostudies/BioImages/studies/S-BIAD2001
+ https://zenodo.org/records/15277489
+ 
+ https://www.ebi.ac.uk/biostudies/BioImages/studies/S-BIAD2001
 
 
 Benchmarks:
@@ -24,16 +25,54 @@ Benchmarks:
 Data structure:
 
 cancer-detection-preprocessing/
-├── src/
-│   ├── detection.py              # Main preprocessing, QC, calibration, and correction pipeline
-│   └── generate_synthetic_wsi.py # Utility to tile small microscopy images into multi-GB BigTIFFs
-├── tests/
-│   └── test_detection.py         # Pytest suite verifying determinism, zero data loss, and QC rejections
-├── data/                         # Sample or reference TIFFs (gitignored for large files)
-├── results/
-│   └── benchmark_report.json     # Auto-generated latency, memory, and entropy benchmarks
-├── requirements.txt
-└── README.md
+
+│
+├── detection.py
+
+│   # Main preprocessing, background removal,
+
+│   # masking, quality control, and image correction pipeline
+
+│
+├── test_detection.py
+
+│   # Pytest suite verifying image loading, background removal,
+
+│   # masking, image integrity, and quality control
+
+│
+├── data/
+
+│   ├── raw_images/
+
+│   │   # Original TIFF microscopy images
+
+│   │
+│   ├── processed/
+
+│   │   # Preprocessed and masked images
+
+│   │
+│   └── reference/
+
+│       # Reference TIFF images for validation and comparison
+
+│
 
 
+Features
+Preprocessing Pipeline (detection.py)
+Image Loading & Validation: It takes .tif / .tiff files from data/raw_images  input and raises a custom InvalidImageError if an image contains only zero or non-finite pixels.
 
+Reference Calculation: Computes the median brightness of valid pixels of the reference image (data/reference/5nMTG_04.tif).
+
+Background Illumination Adjustment: Checks the pixels above a threshold (> 100) toward the target background level (target_bg = 0), clips values to [0, 255], and converts the result to uint8.
+
+Lossless LZW Compression: Saves processed images to data/processed using Lempel–Ziv–Welch (lzw) compression.
+
+Automated Verification (test_detection.py)
+Processing the images (processed_images): Loads all processed TIFF files once and prints total and per-image disk load latency (ms).
+
+Load Validation (test_load_images): Verifies that every output image is non-empty, formatted as uint8, and prints verification time (ms).
+
+Background Consistency (test_background): Checks the 25th percentile pixel brightness of each processed image and asserts that it stays near black (<= 5.0).
